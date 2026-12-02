@@ -1,3 +1,11 @@
+@font-face {
+    font-family: "Portfolio DM Sans";
+    src: url("./assets/dm-sans-500.woff2") format("woff2");
+    font-style: normal;
+    font-weight: 500;
+    font-display: swap;
+}
+
 :root {
     --ink: #141414;
     --detail: #353535;
@@ -260,7 +268,18 @@ body:has(#intro:not([hidden])), body:has(dialog[open]) { overflow: hidden; }
     padding: clamp(5rem, 13vh, 10rem) var(--edge);
     --top-curve: min(var(--profile-radius), var(--section-top-radius, 82px));
     border-radius: var(--top-curve) var(--top-curve) var(--profile-radius) var(--profile-radius);
-    background: linear-gradient(155deg, var(--night) 30%, var(--graphite));
+}
+.about {
+    --about-muted: #454545;
+    --about-border: #0004;
+    background-color: var(--canvas);
+    color: var(--ink);
+    transition: background-color .55s ease, color .45s ease;
+}
+.about.is-dark {
+    --about-muted: #d3d3d3;
+    --about-border: #fff6;
+    background-color: var(--night);
     color: var(--paper);
 }
 .about-inner { display: grid; grid-template-columns: minmax(8rem, 1fr) 3fr; gap: clamp(2rem, 7vw, 8rem); }
@@ -268,7 +287,7 @@ body:has(#intro:not([hidden])), body:has(dialog[open]) { overflow: hidden; }
 .about h2::before, .skills h2::before { content: ""; display: block; width: 1.5rem; height: 1px; margin-bottom: 1rem; background: currentColor; }
 .about-copy { max-width: 65rem; }
 .about-lead { font-size: clamp(2.4rem, 6.2vw, 6.1rem); line-height: 1; letter-spacing: -.065em; }
-.about-copy p + p { max-width: 40ch; margin-top: clamp(1.4rem, 4vw, 3rem); color: #d3d3d3; font-size: clamp(1.05rem, 2vw, 1.45rem); line-height: 1.5; }
+.about-copy p + p { max-width: 40ch; margin-top: clamp(1.4rem, 4vw, 3rem); color: var(--about-muted); font-size: clamp(1.05rem, 2vw, 1.45rem); line-height: 1.5; transition: color .45s ease; }
 
 .menu-toggle {
     position: fixed;
@@ -322,7 +341,12 @@ body:has(#intro:not([hidden])), body:has(dialog[open]) { overflow: hidden; }
 @keyframes menu-open { from { opacity: 0; transform: translateX(20%); } }
 .menu-heading { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #666; padding-bottom: 1rem; }
 .menu-heading h2 { font-size: 1rem; font-weight: 500; }
-.menu-close { width: 2.5rem; aspect-ratio: 1; border: 1px solid #aaa; border-radius: 50%; background: none; color: inherit; font-size: 1.4rem; cursor: pointer; }
+.menu-close { width: 2.5rem; aspect-ratio: 1; border: 1px solid #aaa; border-radius: 50%; background: none; color: inherit; font-size: 1.4rem; cursor: pointer; transition: background-color .22s ease, color .22s ease, border-color .22s ease; }
+.menu-close:is(:hover, :focus-visible) {
+    background: var(--paper);
+    border-color: var(--paper);
+    color: var(--night);
+}
 .site-menu nav { display: grid; justify-items: start; gap: .75rem; padding-block: 2rem; font-size: clamp(2rem, 6vw, 3.8rem); line-height: 1; letter-spacing: -.055em; }
 .site-menu nav a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: .19em; }
 .site-menu nav button {
@@ -338,6 +362,18 @@ body:has(#intro:not([hidden])), body:has(dialog[open]) { overflow: hidden; }
     cursor: pointer;
 }
 .site-menu nav button:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.site-menu nav :is(a, button) {
+    padding: .09em .26em .16em;
+    margin-inline-start: -.26em;
+    border-radius: .2em;
+    background-image: linear-gradient(#393939, #393939);
+    background-repeat: no-repeat;
+    background-size: 0 100%;
+    transition: background-size .3s cubic-bezier(.2,.8,.2,1);
+}
+.site-menu nav :is(a, button):is(:hover, :focus-visible) {
+    background-size: 100% 100%;
+}
 
 .resume-dialog {
     width: min(29rem, calc(100% - 2rem));
@@ -361,7 +397,7 @@ body:has(#intro:not([hidden])), body:has(dialog[open]) { overflow: hidden; }
 }
 
 
-.about h2::before, .skills h2::before { background: var(--accent); }
+.skills h2::before { background: var(--accent); }
 .about-interests {
     display: flex;
     flex-wrap: wrap;
@@ -372,13 +408,14 @@ body:has(#intro:not([hidden])), body:has(dialog[open]) { overflow: hidden; }
 }
 .about-interests li {
     padding: .45em .85em;
-    border: 1px solid #ffffff62;
+    border: 1px solid var(--about-border);
     border-radius: 4rem;
-    color: var(--accent);
+    color: var(--about-muted);
     font-size: .9rem;
+    transition: border-color .45s ease, color .45s ease;
 }
 
-.skills { background: linear-gradient(155deg, var(--graphite), var(--night)); }
+.skills { background: linear-gradient(155deg, var(--graphite), var(--night)); color: var(--paper); }
 .work h2, .contact h2 {
     margin-bottom: clamp(2.3rem, 6vw, 5rem);
     font-size: clamp(4rem, 13vw, 11rem);
@@ -669,7 +706,10 @@ html.is-arriving .navigation-wipe[hidden] {
 .footer-bottom .social-heading { flex: 0 0 100%; }
 .social-heading { font-size: .875rem; font-weight: 600; }
 .footer-meta .footer-clock { flex: 0 0 100%; text-align: left; }
-.contact h2 { margin-bottom: 1.5rem; }
+.contact h2 {
+    margin-bottom: 1.5rem;
+    font-family: "Portfolio DM Sans", "DM Sans", system-ui, sans-serif;
+}
 .availability { margin-bottom: 2rem; color: var(--accent); }
 .contact-content { border-color: #ffffff48; }
 .contact-details address, .social-links { display: flex; gap: .8rem 1.4rem; }
@@ -788,8 +828,8 @@ html.is-arriving .navigation-wipe[hidden] {
 
 @media (prefers-reduced-motion: reduce) {
     .globe svg, .site-menu[open] { animation: none; }
-    .hero, .hero-nav, .menu-toggle, .location, .globe { transition: none; }
-    .credit-label > span, .project-name, .contact-cta { transition: none; }
+    .hero, .hero-nav, .menu-toggle, .location, .globe, .about, .about-copy p + p, .about-interests li { transition: none; }
+    .credit-label > span, .project-name, .contact-cta, .menu-close, .site-menu nav :is(a, button) { transition: none; }
     .name-marquee { padding-inline: var(--edge); font-size: clamp(2.7rem, 12vw, 12rem); }
     .name-run + .name-run, .name-run > span + span, .name-run b { display: none; }
 }

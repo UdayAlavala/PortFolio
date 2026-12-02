@@ -299,20 +299,42 @@ function setupScrollReveals() {
 
 function setupCursorHighlight() {
     const ring = document.querySelector(".cursor-highlight");
+    let pointer;
+    let scrollFrame = null;
+
+    function updateTarget(target) {
+        ring.classList.toggle("is-over-project", Boolean(target?.closest?.(".project-link")));
+        ring.classList.toggle("is-over-control", Boolean(target?.closest?.("a, button, [data-magnetic]")));
+    }
+
+    function hide() {
+        pointer = undefined;
+        ring.classList.remove("is-visible");
+        updateTarget(null);
+    }
 
     window.addEventListener("pointermove", (event) => {
         if (event.pointerType !== "mouse") return;
-        ring.classList.toggle("is-over-project", Boolean(event.target.closest?.(".project-link")));
-        ring.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
+        pointer = { x: event.clientX, y: event.clientY };
+        updateTarget(event.target);
+        ring.style.transform = `translate3d(${pointer.x}px, ${pointer.y}px, 0)`;
         if (!ring.classList.contains("is-visible")) {
             // Position the follower at the pointer before enabling its transition.
             ring.getBoundingClientRect();
             ring.classList.add("is-visible");
         }
-        ring.classList.toggle("is-over-control", Boolean(event.target.closest?.("a, button, [data-magnetic]")));
     }, { passive: true });
-    document.documentElement.addEventListener("pointerleave", () => ring.classList.remove("is-visible"));
-    window.addEventListener("blur", () => ring.classList.remove("is-visible"));
+
+    window.addEventListener("scroll", () => {
+        if (!pointer || scrollFrame !== null) return;
+        scrollFrame = requestAnimationFrame(() => {
+            scrollFrame = null;
+            if (pointer) updateTarget(document.elementFromPoint(pointer.x, pointer.y));
+        });
+    }, { capture: true, passive: true });
+
+    document.documentElement.addEventListener("pointerleave", hide);
+    window.addEventListener("blur", hide);
 }
 
 function setupPageScroll(refreshField) {
@@ -320,6 +342,7 @@ function setupPageScroll(refreshField) {
     const navigation = hero.querySelector(".hero-nav");
     const track = hero.querySelector(".name-track");
     const nameRun = track.firstElementChild;
+    const about = document.querySelector("#about");
     const profileSections = document.querySelectorAll("#about, #skills");
     const menuToggle = document.querySelector(".menu-toggle");
     const themedSections = Array.from(document.querySelectorAll("[data-menu-theme]"));
@@ -343,10 +366,11 @@ function setupPageScroll(refreshField) {
         if (progress !== previousProgress) {
             previousProgress = progress;
             const showMenu = progress >= .3;
-            const dark = progress >= .5;
+            const dark = progress >= .4;
             const wasDark = hero.classList.contains("is-dark");
 
             hero.classList.toggle("is-dark", dark);
+            about.classList.toggle("is-dark", dark);
             body.classList.toggle("has-floating-menu", showMenu);
             menuToggle.inert = !showMenu;
             navigation.inert = showMenu;
@@ -371,8 +395,8 @@ function setupPageScroll(refreshField) {
                     const bounds = candidate.getBoundingClientRect();
                     return bounds.top <= sampleY && bounds.bottom > sampleY;
                 });
-                const onDark = section === hero
-                    ? hero.classList.contains("is-dark")
+                const onDark = section?.dataset.menuTheme === "scroll"
+                    ? section.classList.contains("is-dark")
                     : section?.dataset.menuTheme === "dark";
                 menuToggle.classList.toggle("is-on-dark", onDark);
             }
