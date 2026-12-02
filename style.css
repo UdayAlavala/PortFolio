@@ -44,6 +44,8 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
+
+    transform: translateY(-15px);
 }
 
 .greeting {
@@ -52,9 +54,9 @@ body {
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: 20px;
+    gap: 16px;
 
-    font-size: clamp(3rem, 8vw, 7rem);
+    font-size: clamp(2.5rem, 6vw, 5.5rem);
     font-weight: 500;
     white-space: nowrap;
 
@@ -74,10 +76,12 @@ body {
     font-family: "Noto Sans Telugu", sans-serif;
 }
 
+/* DOT */
+
 .dot {
-    height: 14px;
-    width: 14px;
-    min-width: 14px;
+    height: 11px;
+    width: 11px;
+    min-width: 11px;
 
     background-color: white;
     border-radius: 50%;
@@ -104,4 +108,19 @@ body {
 #main h1 {
     font-size: clamp(2rem, 5vw, 5rem);
     font-weight: 500;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+    .greeting {
+        font-size: clamp(2rem, 9vw, 3.5rem);
+        gap: 12px;
+    }
+
+    .dot {
+        height: 9px;
+        width: 9px;
+        min-width: 9px;
+    }
 }

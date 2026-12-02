@@ -8,10 +8,10 @@ const tl = gsap.timeline({
     }
 });
 
-// Initial state
+// INITIAL STATE
 gsap.set(greetings, {
     autoAlpha: 0,
-    y: 40
+    y: 12
 });
 
 gsap.set(".dot", {
@@ -19,76 +19,82 @@ gsap.set(".dot", {
     transformOrigin: "center"
 });
 
-// FIRST GREETING — smooth entrance
+// FIRST GREETING — HELLO
 tl.to(greetings[0], {
     autoAlpha: 1,
     y: 0,
-    duration: 0.6,
-    ease: "power3.out"
+    duration: 0.65,
+    ease: "power2.out"
 });
 
 tl.to(greetings[0].querySelector(".dot"), {
     scale: 1,
-    duration: 0.1,
-    ease: "back.out(2)"
+    duration: 0.25,
+    ease: "power2.out"
 }, "<0.1");
 
-// First greeting hold
+// HELLO HOLD
 tl.to({}, {
     duration: 0.4
 });
 
-// REMAINING GREETINGS — fast switching
+// REMAINING GREETINGS — QUICK TRANSITIONS
 for (let i = 0; i < greetings.length - 1; i++) {
 
-    const currentGreeting = greetings[i];
-    const nextGreeting = greetings[i + 1];
+    const current = greetings[i];
+    const next = greetings[i + 1];
 
-    const nextDot = nextGreeting.querySelector(".dot");
+    const nextDot = next.querySelector(".dot");
 
-    // Hide current greeting
-    tl.to(currentGreeting, {
+    // CURRENT GREETING FADES AND MOVES SLIGHTLY UP
+    // CURRENT GREETING EXITS
+    tl.to(current, {
         autoAlpha: 0,
-        duration: 0.1
+        y: -12,
+        duration: 0.12,
+        ease: "power1.in"
     });
 
-    // Show next greeting
-    tl.to(nextGreeting, {
-        autoAlpha: 1,
-        duration: 0.1
-    }, "<");
-
-    // Animate next dot
-    tl.fromTo(nextDot, {
-        scale: 0
+    // NEXT GREETING ENTERS
+    tl.fromTo(next, {
+        autoAlpha: 0,
+        y: 12
     }, {
-        scale: 1,
-        duration: 0.1,
-        ease: "back.out(1.7)"
-    }, "<");
+        autoAlpha: 1,
+        y: 0,
+        duration: 0.15,
+        ease: "power2.out"
+    }, "<0.03");
 
-    // Short hold
+    // DOT APPEARS
+    tl.to(nextDot, {
+        scale: 1,
+        duration: 0.12,
+        ease: "power2.out"
+    }, "<0.04");
+
+    // SHORT HOLD
     tl.to({}, {
-        duration: 0.15
+        duration: 0.05
     });
 }
 
-// Final greeting hold
+// FINAL GREETING HOLD
 tl.to({}, {
-    duration: 0.5
+    duration: 0.55
 });
 
-// INTRO EXIT
+// INTRO EXITS UPWARDS
 tl.to("#intro", {
     yPercent: -100,
-    duration: 0.6,
-    ease: "power4.inOut"
+    duration: 0.75,
+    ease: "power3.inOut"
 });
 
 // HOMEPAGE REVEAL
 tl.from("#main h1", {
-    y: 60,
-    opacity: 0,
-    duration: 0.6,
-    ease: "power3.out"
-}, "<0.3");
+    y: 40,
+    autoAlpha: 0,
+    duration: 0.65,
+    ease: "power2.out"
+}, "<0.25");
