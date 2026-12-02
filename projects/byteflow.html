@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>ByteFlow | Uday Alavala</title>
+    <link rel="icon" type="image/jpeg" href="../favicon.jpg">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="../transition.js"></script>
+    <link rel="stylesheet" href="../style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/gsap.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/ScrollTrigger.min.js" defer></script>
+    <script src="../script.js" defer></script>
+</head>
+<body class="project-page standalone-page">
+    <header class="project-page-header">
+        <a class="back-link" href="../index.html#work" data-swipe="Work">Back to projects</a>
+    </header>
+    <main class="project-page-content">
+        <div class="project-page-title" data-reveal>
+            <p>Farm Operations Management System</p>
+            <h1>ByteFlow</h1>
+        </div>
+        <div class="project-page-layout">
+            <article class="project-detail" aria-label="Project description" data-reveal>
+                <p>ByteFlow is a college team project for managing farm operations. It brings farmer and worker records, daily assignments, and seasonal crop plans together. The team can see what needs to be done, who is responsible, and how that work fits into the season.</p>
+                <p>Farmers, workers, and administrators have separate workflows and permissions. Users with the right permissions can create and assign tasks, while teams can track progress on a shared board and coordinate crop activities against a seasonal timeline.</p>
+                <p>The React frontend uses a NestJS backend written in TypeScript. PostgreSQL stores operational records through TypeORM, and JWT supports authentication. WebSocket updates keep connected users’ task boards current as assignments and statuses change.</p>
+                <section class="project-stack" aria-labelledby="project-stack-title">
+                    <h2 id="project-stack-title">Tech stack</h2>
+                    <ul>
+                        <li>React</li>
+                        <li>NestJS</li>
+                        <li>TypeScript</li>
+                        <li>PostgreSQL</li>
+                        <li>TypeORM</li>
+                        <li>JWT</li>
+                        <li>WebSockets</li>
+                    </ul>
+                </section>
+                <small class="project-links">Project links yet to be updated.</small>
+                <a class="project-contact" href="../contact.html" data-swipe="Contact">Contact</a>
+            </article>
+            <aside class="project-social" data-reveal>
+                <h2 id="project-social-title" class="social-heading">Social</h2>
+                <nav class="social-links" aria-labelledby="project-social-title">
+                    <a href="https://github.com/UdayAlavala">GitHub</a>
+                    <a href="https://www.linkedin.com/in/alavala-uday/">LinkedIn</a>
+                    <a href="https://leetcode.com/u/BGMI_Mobile/">LeetCode</a>
+                </nav>
+            </aside>
+        </div>
+    </main>
+    <footer class="standalone-footer">
+        <span>© Uday Alavala</span>
+        <time class="footer-clock" data-ist-clock hidden></time>
+    </footer>
+    <div class="cursor-highlight" aria-hidden="true"></div>
+    <div class="navigation-wipe" aria-hidden="true" hidden><span></span></div>
+
+    <button class="menu-toggle" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-menu">
+        <span></span><span></span>
+    </button>
+
+    <dialog id="site-menu" class="site-menu" aria-labelledby="menu-title">
+        <div class="menu-heading">
+            <h2 id="menu-title">Navigation</h2>
+            <form method="dialog"><button type="submit" class="menu-close" autofocus aria-label="Close navigation">×</button></form>
+        </div>
+        <nav aria-label="Portfolio sections">
+            <a href="../index.html#page1" data-swipe="Home">Home</a>
+            <a href="../index.html#work" data-swipe="Work">Work</a>
+            <a href="../index.html#about" data-swipe="About">About</a>
+            <a href="../index.html#skills" data-swipe="Skills">Skills</a>
+            <a href="../contact.html" data-swipe="Contact">Contact</a>
+            <button type="button" aria-haspopup="dialog" aria-controls="resume-dialog" data-resume>Resume</button>
+        </nav>
+    </dialog>
+
+    <dialog id="resume-dialog" class="resume-dialog" aria-labelledby="resume-title">
+        <h2 id="resume-title">Resume need to Added.</h2>
+        <form method="dialog"><button type="submit" autofocus>Close</button></form>
+    </dialog>
+</body>
+</html>

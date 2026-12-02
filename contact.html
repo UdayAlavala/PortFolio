@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Contact Uday Alavala about software development and internship opportunities.">
+    <title>Contact | Uday Alavala</title>
+    <link rel="icon" type="image/jpeg" href="./favicon.jpg">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="./transition.js"></script>
+    <link rel="stylesheet" href="./style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/gsap.min.js" defer></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.15.1/ScrollTrigger.min.js" defer></script>
+    <script src="./script.js" defer></script>
+</head>
+<body class="contact-page standalone-page">
+    <header class="project-page-header">
+        <a class="back-link" href="./index.html#contact" data-swipe="Home">Back to portfolio</a>
+    </header>
+    <main class="contact-page-content" aria-labelledby="contact-page-title">
+        <div class="contact-page-intro" data-reveal>
+            <h1 id="contact-page-title" tabindex="-1">Contact<span>.</span></h1>
+            <p class="availability">Open to SDE internships</p>
+        </div>
+        <div class="contact-content">
+            <form id="message-form" class="contact-form" data-reveal>
+                <h3 tabindex="-1">Send a message</h3>
+                <p id="contact-form-note">Opens a draft in your email app.</p>
+                <label for="sender-name">Name</label>
+                <input id="sender-name" name="name" autocomplete="name" maxlength="100" required>
+                <label for="sender-email">Email</label>
+                <input id="sender-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+                <label for="sender-message">Message</label>
+                <textarea id="sender-message" name="message" rows="5" maxlength="1500" required></textarea>
+                <button type="submit" hidden>Open email draft</button>
+            </form>
+            <aside class="contact-details" aria-label="Contact details and social links" data-reveal>
+                <address>
+                    <a id="contact-email" href="mailto:bumcheekbumcheek123@gmail.com">bumcheekbumcheek123@gmail.com</a>
+                    <a href="tel:+918106246743">+91 81062 46743</a>
+                </address>
+                <nav class="social-links" aria-label="Social links">
+                    <a href="https://github.com/UdayAlavala">GitHub</a>
+                    <a href="https://www.linkedin.com/in/alavala-uday/">LinkedIn</a>
+                    <a href="https://leetcode.com/u/BGMI_Mobile/">LeetCode</a>
+                </nav>
+            </aside>
+        </div>
+    </main>
+    <footer class="standalone-footer contact-footer">
+        <span>© Uday Alavala</span>
+        <time class="footer-clock" data-ist-clock hidden></time>
+    </footer>
+    <div class="cursor-highlight" aria-hidden="true"></div>
+    <div class="navigation-wipe" aria-hidden="true" hidden><span></span></div>
+
+    <button class="menu-toggle is-on-dark" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="site-menu">
+        <span></span><span></span>
+    </button>
+
+    <dialog id="site-menu" class="site-menu" aria-labelledby="menu-title">
+        <div class="menu-heading">
+            <h2 id="menu-title">Navigation</h2>
+            <form method="dialog"><button type="submit" class="menu-close" autofocus aria-label="Close navigation">×</button></form>
+        </div>
+        <nav aria-label="Portfolio sections">
+            <a href="./index.html#page1" data-swipe="Home">Home</a>
+            <a href="./index.html#work" data-swipe="Work">Work</a>
+            <a href="./index.html#about" data-swipe="About">About</a>
+            <a href="./index.html#skills" data-swipe="Skills">Skills</a>
+            <a href="./contact.html" data-swipe="Contact">Contact</a>
+            <button type="button" aria-haspopup="dialog" aria-controls="resume-dialog" data-resume>Resume</button>
+        </nav>
+    </dialog>
+
+    <dialog id="resume-dialog" class="resume-dialog" aria-labelledby="resume-title">
+        <h2 id="resume-title">Resume need to Added.</h2>
+        <form method="dialog"><button type="submit" autofocus>Close</button></form>
+    </dialog>
+</body>
+</html>

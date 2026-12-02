@@ -2,35 +2,86 @@
 
 const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
 const gsap = window.gsap;
+const scrollTrigger = window.ScrollTrigger;
 const hero = document.querySelector("#page1");
 
 function playGreetings(revealHero) {
     const intro = document.querySelector("#intro");
-    if (!gsap || motion.matches) {
+    if (location.hash || window.scrollY > 0) {
         intro.remove();
         revealHero();
         return;
     }
 
-    hero.inert = true;
+    const portfolio = document.querySelector("#portfolio");
+    const welcome = intro.querySelector(".welcome-panel");
+    const explore = welcome.querySelector(".welcome-explore");
+    portfolio.inert = true;
     intro.hidden = false;
-    const greetings = Array.from(intro.querySelectorAll(".greeting"));
-    const timeline = gsap.timeline({
-        onComplete() {
-            intro.remove();
-            hero.inert = false;
+
+    function showWelcome() {
+        intro.removeAttribute("aria-hidden");
+        welcome.hidden = false;
+        const listeners = new AbortController();
+        const signal = listeners.signal;
+        let touchStart;
+
+        function enterPortfolio(event) {
+            listeners.abort();
+            const focusHero = event.type === "keydown" || (event.type === "click" && event.detail === 0);
+
+            function finish() {
+                intro.remove();
+                portfolio.inert = false;
+                if (focusHero) hero.focus({ preventScroll: true });
+            }
+
+            revealHero();
+            if (gsap && !motion.matches) {
+                gsap.to(intro, { yPercent: -100, duration: .6, ease: "power3.inOut", onComplete: finish });
+            } else {
+                finish();
+            }
         }
-    });
+
+        explore.addEventListener("click", enterPortfolio, { signal });
+        window.addEventListener("wheel", (event) => {
+            if (!event.ctrlKey && event.deltaY > 0) enterPortfolio(event);
+        }, { passive: true, signal });
+        welcome.addEventListener("touchstart", (event) => {
+            touchStart = event.touches.length === 1 ? event.touches[0].clientY : undefined;
+        }, { passive: true, signal });
+        welcome.addEventListener("touchmove", (event) => {
+            if (touchStart !== undefined && event.touches.length === 1 && touchStart - event.touches[0].clientY > 28) {
+                enterPortfolio(event);
+            }
+        }, { passive: true, signal });
+        window.addEventListener("keydown", (event) => {
+            if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+            if (event.target === explore && event.key === " ") return;
+            if (["ArrowDown", "PageDown", " ", "End"].includes(event.key)) {
+                event.preventDefault();
+                enterPortfolio(event);
+            }
+        }, { signal });
+    }
+
+    if (!gsap || motion.matches) {
+        showWelcome();
+        return;
+    }
+
+    const greetings = Array.from(intro.querySelectorAll(".greeting"));
+    const timeline = gsap.timeline({ onComplete: showWelcome });
 
     gsap.set(greetings, { y: 11 });
     greetings.forEach((greeting, index) => {
         timeline.to(greeting, { autoAlpha: 1, y: 0, duration: index === 0 ? .38 : .12, ease: "power2.out" });
-        if (index < greetings.length - 1) {
-            timeline.to(greeting, { autoAlpha: 0, y: -10, duration: .12 }, "+=" + (index === 0 ? .38 : .1));
-        }
+        const isLast = index === greetings.length - 1;
+        const hold = index === 0 ? .38 : isLast ? .36 : .1;
+        timeline.to(greeting, { autoAlpha: 0, y: -10, duration: .12 }, "+=" + hold);
     });
-    timeline.call(revealHero, [], "+=.36");
-    timeline.to(intro, { yPercent: -100, duration: .72, ease: "power3.inOut" });
+
 }
 
 function setupMagneticHover() {
@@ -63,13 +114,12 @@ function setupMagneticHover() {
 }
 
 function createHeroField() {
-    const canvas = document.querySelector("#particle-canvas");
+    const canvas = document.querySelector("#contour-canvas");
     const context = canvas.getContext("2d");
-    if (!context) return () => {};
+    if (!context) return { reveal() {}, refresh() {} };
 
     let width = 0;
     let height = 0;
-    let spacing = 15;
     let frame = null;
     let ready = false;
     let onScreen = false;
@@ -83,30 +133,44 @@ function createHeroField() {
 
     function draw(milliseconds) {
         const time = milliseconds / 1000;
+        const dark = hero.classList.contains("is-dark");
+        const columns = Math.ceil(width / 16);
+        const gap = Math.max(16, Math.min(30, height / 36));
+        const color = dark ? "255, 255, 255" : "199, 74, 29";
+        const gradient = context.createLinearGradient(0, 0, width, 0);
+        gradient.addColorStop(0, `rgba(${color}, .42)`);
+        gradient.addColorStop(.46, `rgba(${color}, .12)`);
+        gradient.addColorStop(.66, `rgba(${color}, .2)`);
+        gradient.addColorStop(1, `rgba(${color}, .47)`);
+
         context.clearRect(0, 0, width, height);
-        for (let y = -30; y < height + 45; y += spacing) {
-            for (let x = -30; x < width + 45; x += spacing) {
-                const dx = x - width / 2;
-                const dy = y - height / 2;
-                let depth = 22 * Math.sin(x * .010 + y * .005 - time * 1.05)
-                    + 15 * Math.cos(y * .018 - x * .004 + time * 1.24);
-                for (const ripple of ripples) {
-                    const age = Math.max(0, milliseconds - ripple.time);
-                    const head = Math.hypot(x - ripple.x, y - ripple.y) - age * .28;
-                    if (Math.abs(head) < 92) {
-                        const falloff = 1 - Math.abs(head) / 92;
-                        depth += 51 * Math.cos(head / 21) * falloff * (1 - age / rippleLifetime) ** 2;
+        context.strokeStyle = gradient;
+
+        const waves = ripples.map((ripple) => {
+            const age = Math.max(0, milliseconds - ripple.time);
+            return { ...ripple, radius: age * .32, strength: 45 * (1 - age / rippleLifetime) ** 2 };
+        });
+
+        for (let row = -2; row * gap < height + 80; row++) {
+            const y = row * gap;
+            context.beginPath();
+            for (let column = 0; column <= columns; column++) {
+                const x = column * width / columns;
+                let heightOffset = 46 * Math.sin(x * .006 + y * .008 - time * .8)
+                    + 23 * Math.cos(x * .013 - y * .004 + time * .6)
+                    + (x - width / 2) * .08;
+
+                for (const wave of waves) {
+                    const front = Math.hypot(x - wave.x, y - wave.y) - wave.radius;
+                    if (Math.abs(front) < 78) {
+                        heightOffset += Math.cos(front / 19) * (1 - Math.abs(front) / 78) * wave.strength;
                     }
                 }
-                const perspective = 1 + depth / 670;
-                const horizontal = x + dx * (perspective - 1);
-                const vertical = y + dy * (perspective - 1) + depth * .43;
-                const centerFade = Math.exp(-((dx / (width * .33)) ** 2) - ((dy / (height * .17)) ** 2));
-                context.globalAlpha = Math.max(.12, Math.min(.66, .37 + depth * .003)) * (1 - centerFade * .86);
-                context.beginPath();
-                context.arc(horizontal, vertical, Math.max(.5, 1.06 + depth * .009), 0, Math.PI * 2);
-                context.fill();
+                if (column === 0) context.moveTo(x, y + heightOffset);
+                else context.lineTo(x, y + heightOffset);
             }
+            context.lineWidth = row % 4 === 0 ? 1.15 : .65;
+            context.stroke();
         }
     }
 
@@ -172,11 +236,9 @@ function createHeroField() {
         const ratio = Math.min(devicePixelRatio || 1, 2);
         width = canvas.clientWidth;
         height = canvas.clientHeight;
-        spacing = Math.max(13, Math.min(19, width / 77));
         canvas.width = Math.round(width * ratio);
         canvas.height = Math.round(height * ratio);
         context.setTransform(ratio, 0, 0, ratio, 0, 0);
-        context.fillStyle = "#a13d2c";
         update();
     }
 
@@ -207,11 +269,374 @@ function createHeroField() {
     motion.addEventListener("change", update);
     resize();
 
-    return () => {
-        ready = true;
-        update();
+    return {
+        reveal() {
+            ready = true;
+            update();
+        },
+        refresh: update
     };
 }
 
-setupMagneticHover();
-playGreetings(createHeroField());
+function setupScrollReveals() {
+    if (!gsap || !scrollTrigger) return;
+
+    gsap.registerPlugin(scrollTrigger);
+    gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+        gsap.utils.toArray("[data-reveal]").forEach((element) => {
+            gsap.timeline({
+                scrollTrigger: {
+                    trigger: element,
+                    start: "top 94%",
+                    toggleActions: "play none none reverse"
+                }
+            })
+                .fromTo(element, { opacity: .55, y: 24 }, { opacity: 1, y: 0, duration: .48, ease: "power2.out" })
+                .to(element, { y: -4, duration: .14, repeat: 1, yoyo: true, ease: "sine.inOut" });
+        });
+    });
+}
+
+function setupCursorHighlight() {
+    const ring = document.querySelector(".cursor-highlight");
+
+    window.addEventListener("pointermove", (event) => {
+        if (event.pointerType !== "mouse") return;
+        ring.classList.toggle("is-over-project", Boolean(event.target.closest?.(".project-link")));
+        ring.style.transform = `translate3d(${event.clientX}px, ${event.clientY}px, 0)`;
+        if (!ring.classList.contains("is-visible")) {
+            // Position the follower at the pointer before enabling its transition.
+            ring.getBoundingClientRect();
+            ring.classList.add("is-visible");
+        }
+        ring.classList.toggle("is-over-control", Boolean(event.target.closest?.("a, button, [data-magnetic]")));
+    }, { passive: true });
+    document.documentElement.addEventListener("pointerleave", () => ring.classList.remove("is-visible"));
+    window.addEventListener("blur", () => ring.classList.remove("is-visible"));
+}
+
+function setupPageScroll(refreshField) {
+    const body = document.body;
+    const navigation = hero.querySelector(".hero-nav");
+    const track = hero.querySelector(".name-track");
+    const nameRun = track.firstElementChild;
+    const profileSections = document.querySelectorAll("#about, #skills");
+    const menuToggle = document.querySelector(".menu-toggle");
+    const themedSections = Array.from(document.querySelectorAll("[data-menu-theme]"));
+    let lastLayoutScroll;
+    let heroHeight;
+    let loopWidth;
+    let frame = null;
+    let lastFrame;
+    let previousScroll = Math.max(0, window.scrollY);
+    let previousProgress;
+    let namePosition = 0;
+    const marqueeCruiseSpeed = .075;
+    let nameDirection = -1;
+    let nameSpeed = marqueeCruiseSpeed;
+    let ready = false;
+
+    function update(now) {
+        frame = null;
+        const position = window.scrollY;
+        const progress = Math.max(0, Math.min(1, position / heroHeight));
+        if (progress !== previousProgress) {
+            previousProgress = progress;
+            const showMenu = progress >= .3;
+            const dark = progress >= .5;
+            const wasDark = hero.classList.contains("is-dark");
+
+            hero.classList.toggle("is-dark", dark);
+            body.classList.toggle("has-floating-menu", showMenu);
+            menuToggle.inert = !showMenu;
+            navigation.inert = showMenu;
+
+            if (wasDark !== dark) refreshField();
+        }
+
+        if (position !== lastLayoutScroll) {
+            lastLayoutScroll = position;
+            profileSections.forEach((section) => {
+                if (motion.matches) {
+                    section.style.removeProperty("--section-top-radius");
+                    return;
+                }
+                const approach = section.getBoundingClientRect().top / (window.innerHeight * .52);
+                const radius = 82 * Math.max(0, Math.min(1, approach));
+                section.style.setProperty("--section-top-radius", `${radius}px`);
+            });
+            if (progress >= .3) {
+                const sampleY = menuToggle.offsetTop + menuToggle.offsetHeight / 2;
+                const section = themedSections.find((candidate) => {
+                    const bounds = candidate.getBoundingClientRect();
+                    return bounds.top <= sampleY && bounds.bottom > sampleY;
+                });
+                const onDark = section === hero
+                    ? hero.classList.contains("is-dark")
+                    : section?.dataset.menuTheme === "dark";
+                menuToggle.classList.toggle("is-on-dark", onDark);
+            }
+        }
+
+        const heroScroll = progress * heroHeight;
+        const scrollDelta = heroScroll - previousScroll;
+        previousScroll = heroScroll;
+        const elapsed = Math.min(34, now - (lastFrame ?? now));
+        lastFrame = now;
+        if (!ready || motion.matches || !loopWidth) {
+            track.style.removeProperty("transform");
+            return;
+        }
+
+        if (scrollDelta !== 0) {
+            nameDirection = Math.sign(scrollDelta);
+            nameSpeed = Math.max(marqueeCruiseSpeed, Math.min(1.05, Math.abs(scrollDelta) / (elapsed || 16) * 1.65));
+        } else {
+            nameSpeed = marqueeCruiseSpeed + (nameSpeed - marqueeCruiseSpeed) * Math.exp(-elapsed / 135);
+        }
+        namePosition += nameDirection * nameSpeed * elapsed;
+
+        // Both runs contain identical text, so wrapping is seamless in either direction.
+        namePosition = ((namePosition % loopWidth) + loopWidth) % loopWidth - loopWidth;
+        track.style.transform = `translate3d(${namePosition}px, 0, 0)`;
+        if (progress < 1) queueUpdate();
+    }
+
+    function measure() {
+        heroHeight = Math.max(1, hero.offsetHeight);
+        loopWidth = nameRun.getBoundingClientRect().width;
+        previousProgress = undefined;
+        lastLayoutScroll = undefined;
+        queueUpdate();
+    }
+
+    function queueUpdate() {
+        if (frame === null) frame = requestAnimationFrame(update);
+    }
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(hero);
+    observer.observe(nameRun);
+    window.addEventListener("scroll", queueUpdate, { passive: true });
+    motion.addEventListener("change", measure);
+    measure();
+
+    return () => {
+        ready = true;
+        queueUpdate();
+    };
+}
+
+function setupMenu() {
+    const menuToggle = document.querySelector(".menu-toggle");
+    const menu = document.querySelector("#site-menu");
+    menuToggle.addEventListener("click", () => {
+        menu.showModal();
+        menuToggle.setAttribute("aria-expanded", "true");
+        menuToggle.setAttribute("aria-label", "Close navigation");
+    });
+    menu.addEventListener("close", () => {
+        menuToggle.setAttribute("aria-expanded", "false");
+        menuToggle.setAttribute("aria-label", "Open navigation");
+    });
+
+}
+
+function setupSectionNavigation() {
+    const wipe = document.querySelector(".navigation-wipe");
+    const label = wipe.querySelector("span");
+    const menu = document.querySelector("#site-menu");
+    let navigating = false;
+
+    function clearWipe() {
+        wipe.hidden = true;
+        document.documentElement.classList.remove("is-arriving");
+        document.documentElement.style.removeProperty("--arrival-label");
+        navigating = false;
+    }
+
+    function revealPage(timeline, onReveal, position) {
+        return timeline.to(wipe, { yPercent: -100, duration: .6, ease: "power3.inOut" }, position)
+            .call(() => {
+                clearWipe();
+                onReveal?.();
+            });
+    }
+
+    if (window.portfolioArrival && gsap && !motion.matches) {
+        navigating = true;
+        label.textContent = window.portfolioArrival;
+        wipe.hidden = false;
+        document.documentElement.classList.remove("is-arriving");
+        gsap.set(wipe, { yPercent: 0 });
+        gsap.set(label, { opacity: 1, y: 0 });
+        revealPage(gsap.timeline());
+    } else {
+        clearWipe();
+    }
+
+    window.addEventListener("pageshow", (event) => {
+        if (event.persisted) clearWipe();
+    });
+
+    document.querySelectorAll(".hero-nav a, .site-menu nav a, [data-swipe]").forEach((link) => {
+        link.addEventListener("click", (event) => {
+            if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            const destination = new URL(link.href);
+            const samePage = destination.origin === location.origin && destination.pathname === location.pathname && destination.search === location.search;
+            const section = samePage && document.getElementById(destination.hash.slice(1));
+
+            if (menu.open) menu.close();
+            if (samePage && !section) {
+                event.preventDefault();
+                return;
+            }
+            if (!section && (!gsap || motion.matches)) return;
+
+            event.preventDefault();
+            if (navigating) return;
+
+            function goToSection() {
+                if (location.hash !== destination.hash) history.pushState(null, "", destination.hash);
+                section.scrollIntoView({ behavior: "instant" });
+            }
+
+            function focusSection() {
+                const target = section.querySelector("[tabindex='-1']") || section;
+                target.focus({ preventScroll: true });
+            }
+
+            if (!gsap || motion.matches) {
+                goToSection();
+                requestAnimationFrame(focusSection);
+                return;
+            }
+
+            navigating = true;
+            label.textContent = link.dataset.swipe || link.textContent.trim();
+            wipe.hidden = false;
+            const swipe = gsap.timeline()
+                .fromTo(wipe, { yPercent: 100 }, { yPercent: 0, duration: .47, ease: "power3.inOut" })
+                .fromTo(label, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: .27 }, "-=.14");
+
+            if (section) {
+                swipe.call(goToSection, [], .47);
+                revealPage(swipe, focusSection, "+=.08");
+            } else {
+                swipe.call(() => {
+                    try {
+                        sessionStorage.setItem("portfolio-swipe", JSON.stringify({
+                            destination: destination.href,
+                            label: label.textContent,
+                            expires: Date.now() + 8000
+                        }));
+                    } catch {
+                        // Navigation remains available without storage.
+                    }
+                    location.assign(destination.href);
+                }, [], "+=.08");
+            }
+        });
+    });
+}
+
+function setupResumeDialog() {
+    const dialog = document.querySelector(".resume-dialog");
+    const menu = document.querySelector("#site-menu");
+    const menuToggle = document.querySelector(".menu-toggle");
+    let returnFocus;
+    let closing = false;
+
+    document.querySelectorAll("[data-resume]").forEach((button) => {
+        button.addEventListener("click", () => {
+            if (dialog.open) return;
+            returnFocus = menu.open ? menuToggle : button;
+            if (menu.open) menu.close();
+            dialog.showModal();
+            if (gsap && !motion.matches) {
+                gsap.fromTo(dialog, { opacity: 0, y: 22, scale: .96 }, {
+                    opacity: 1, y: 0, scale: 1, duration: .4, ease: "power3.out", overwrite: true
+                });
+            }
+        });
+    });
+
+    function dismiss(event) {
+        event.preventDefault();
+        if (closing) return;
+        if (!gsap || motion.matches) {
+            dialog.close();
+            return;
+        }
+        closing = true;
+        gsap.to(dialog, { opacity: 0, y: 14, scale: .97, duration: .24, ease: "power2.in", overwrite: true,
+            onComplete: () => dialog.close()
+        });
+    }
+
+    dialog.querySelector("form").addEventListener("submit", dismiss);
+    dialog.addEventListener("cancel", dismiss);
+    dialog.addEventListener("close", () => {
+        closing = false;
+        gsap?.set(dialog, { clearProps: "opacity,transform" });
+        returnFocus?.focus({ preventScroll: true });
+    });
+}
+
+function setupContactForm() {
+    const form = document.querySelector(".contact-form");
+    const emailLink = document.querySelector("#contact-email");
+    const submit = form.querySelector("button[type='submit']");
+
+    form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const fields = new FormData(form);
+        const name = fields.get("name").trim();
+        const replyTo = fields.get("email").trim();
+        const message = fields.get("message").trim();
+        const subject = encodeURIComponent(`Portfolio message from ${name}`);
+        const body = encodeURIComponent(`Name: ${name}\r\nEmail: ${replyTo}\r\n\r\n${message}`);
+        window.location.href = `${emailLink.href}?subject=${subject}&body=${body}`;
+    });
+
+    submit.hidden = false;
+}
+
+function setupFooterClock() {
+    const clock = document.querySelector("[data-ist-clock]");
+    if (!clock) return;
+
+    const timeZone = "Asia/Kolkata";
+    const time = new Intl.DateTimeFormat("en-IN", { timeZone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
+    const date = new Intl.DateTimeFormat("en-IN", { timeZone, day: "numeric", month: "short", year: "numeric" });
+
+    function render() {
+        const now = new Date();
+        clock.dateTime = now.toISOString();
+        clock.textContent = `${time.format(now)} IST · ${date.format(now)}`;
+        clock.hidden = false;
+    }
+
+    render();
+    window.setInterval(render, 1000);
+}
+
+setupMenu();
+setupResumeDialog();
+setupSectionNavigation();
+setupScrollReveals();
+setupCursorHighlight();
+setupFooterClock();
+if (document.querySelector(".contact-form")) setupContactForm();
+
+if (hero) {
+    setupMagneticHover();
+    const heroField = createHeroField();
+    const startScrollMotion = setupPageScroll(() => {
+        if (motion.matches) heroField.refresh();
+    });
+    playGreetings(() => {
+        heroField.reveal();
+        startScrollMotion();
+    });
+}
