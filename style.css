@@ -128,6 +128,7 @@ body, h1, h2, h3, h4, p { margin: 0; }
 .credit, .nav-item { white-space: nowrap; padding-block: .6rem; }
 .nav-item { color: inherit; text-decoration: none; }
 button.nav-item { border: 0; background: none; padding-inline: 0; font: inherit; cursor: pointer; }
+button.nav-item[data-resume] { padding-inline: .65em; margin-inline: -.65em; border-radius: 2rem; }
 .credit-motion { display: inline-flex; gap: .5em; align-items: center; }
 .credit-label { display: grid; overflow: hidden; }
 .credit-label > span {
@@ -177,8 +178,8 @@ button.nav-item { border: 0; background: none; padding-inline: 0; font: inherit;
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
     .credit:hover .copyright { transform: rotate(180deg); }
-    .nav-item:hover .nav-label { animation: nav-settle .38s ease-out; }
-    .nav-item:hover .nav-label::after { transform: translateX(-50%) scale(1); }
+    .nav-item:not([data-resume]):hover .nav-label { animation: nav-settle .38s ease-out; }
+    .nav-item:not([data-resume]):hover .nav-label::after { transform: translateX(-50%) scale(1); }
 }
 
 @keyframes nav-settle {
@@ -315,12 +316,19 @@ body:has(#intro:not([hidden])), body:has(dialog[open]) { overflow: hidden; }
     background: #fff;
     color: #111;
 }
-.menu-toggle:hover, .menu-toggle:focus-visible {
+.button-swipe { isolation: isolate; overflow: hidden; }
+.button-swipe:not(.menu-toggle) { position: relative; }
+.button-swipe-fill {
+    position: absolute;
+    inset: -40% -25%;
+    z-index: -1;
+    border-radius: 50%;
     background: #2354d1;
-    border-color: #1e46b0;
-    color: #fff;
+    pointer-events: none;
 }
-.menu-toggle span { display: block; width: 19px; height: 1px; background: currentColor; }
+.menu-toggle .button-swipe-content { display: grid; gap: 6px; }
+.menu-toggle > span:not(.button-swipe-fill, .button-swipe-content),
+.menu-toggle .button-swipe-content > span { display: block; width: 19px; height: 1px; background: currentColor; }
 .menu-toggle:focus-visible, .site-menu a:focus-visible, .menu-close:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .site-menu {
     position: fixed;
@@ -366,12 +374,14 @@ body:has(#intro:not([hidden])), body:has(dialog[open]) { overflow: hidden; }
     padding: .09em .26em .16em;
     margin-inline-start: -.26em;
     border-radius: .2em;
+}
+.site-menu nav a {
     background-image: linear-gradient(#393939, #393939);
     background-repeat: no-repeat;
     background-size: 0 100%;
     transition: background-size .3s cubic-bezier(.2,.8,.2,1);
 }
-.site-menu nav :is(a, button):is(:hover, :focus-visible) {
+.site-menu nav a:is(:hover, :focus-visible) {
     background-size: 100% 100%;
 }
 

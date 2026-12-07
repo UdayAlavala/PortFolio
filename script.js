@@ -113,6 +113,83 @@ function setupMagneticHover() {
     });
 }
 
+function setupButtonSwipes() {
+    if (!gsap) return;
+    gsap.matchMedia().add("(prefers-reduced-motion: no-preference)", () => {
+        const listeners = new AbortController();
+        const signal = listeners.signal;
+        const hover = window.matchMedia("(any-hover: hover)");
+        const cleanups = [];
+
+        document.querySelectorAll(".menu-toggle, [data-resume]").forEach((button) => {
+            const fill = document.createElement("span");
+            fill.className = "button-swipe-fill";
+            fill.setAttribute("aria-hidden", "true");
+
+            const content = document.createElement("span");
+            content.className = "button-swipe-content";
+            content.append(...button.childNodes);
+            button.append(fill, content);
+            button.classList.add("button-swipe");
+            gsap.set(fill, { yPercent: 100, y: 0 });
+
+            let animation;
+            let hovered = false;
+            let focused = button.matches(":focus-visible");
+            let active = false;
+
+            function update() {
+                const shouldFill = hovered || focused;
+                if (shouldFill === active) return;
+                active = shouldFill;
+                animation?.kill();
+                animation = gsap.timeline();
+
+                if (active) {
+                    animation
+                        .to(fill, { yPercent: 0, duration: .55, ease: "power3.inOut" })
+                        .to(content, { color: "#fff", duration: .18 }, .14);
+                } else {
+                    animation
+                        .to(fill, { yPercent: -100, duration: .5, ease: "power3.inOut" })
+                        .to(content, { color: getComputedStyle(button).color, duration: .18 }, .24)
+                        .set(content, { clearProps: "color" })
+                        .set(fill, { yPercent: 100 });
+                }
+            }
+
+            button.addEventListener("pointerenter", (event) => {
+                hovered = hover.matches && event.pointerType !== "touch";
+                update();
+            }, { signal });
+            button.addEventListener("pointerleave", () => {
+                hovered = false;
+                update();
+            }, { signal });
+            button.addEventListener("focus", () => {
+                focused = button.matches(":focus-visible");
+                update();
+            }, { signal });
+            button.addEventListener("blur", () => {
+                focused = false;
+                update();
+            }, { signal });
+            update();
+
+            cleanups.push(() => {
+                animation?.kill();
+                button.classList.remove("button-swipe");
+                button.replaceChildren(...content.childNodes);
+            });
+        });
+
+        return () => {
+            listeners.abort();
+            cleanups.forEach((cleanup) => cleanup());
+        };
+    });
+}
+
 function createHeroField() {
     const canvas = document.querySelector("#contour-canvas");
     const context = canvas.getContext("2d");
@@ -647,6 +724,7 @@ function setupFooterClock() {
 
 setupMenu();
 setupResumeDialog();
+setupButtonSwipes();
 setupSectionNavigation();
 setupScrollReveals();
 setupCursorHighlight();
